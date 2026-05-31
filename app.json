@@ -25,7 +25,8 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "HAJ uses your location on the pharmacy map to show pharmacies within 2 km while you are on that screen."
+        "NSLocationWhenInUseUsageDescription": "HAJ uses your location on the pharmacy map to show pharmacies within 2 km while you are on that screen.",
+        "NSCameraUsageDescription": "HAJ uses the camera to scan prescription labels and fill in medication details on your device. Images are not uploaded."
       }
     },
     "plugins": [
@@ -42,6 +43,18 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "HAJ uses your location on the pharmacy map to show pharmacies within 2 km while you are on that screen."
+        }
+      ],
+      [
+        "expo-ocr-kit",
+        {
+          "cameraPermission": "HAJ uses the camera to scan prescription labels and fill in medication details on your device. Images are not uploaded."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "HAJ uses the camera to scan prescription labels and fill in medication details on your device. Images are not uploaded."
         }
       ]
     ],

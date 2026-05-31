@@ -38,6 +38,12 @@ import {
   cancelDoseRemindersForDoseIds,
   scheduleDoseReminders,
 } from "@/service/notificationService";
+import {
+  applyParsedPrescriptionToForm,
+  isPrescriptionOcrAvailable,
+  PrescriptionOcrError,
+  scanPrescriptionLabel,
+} from "@/service/prescriptionOcrService";
 
 const MEDICATION_TYPES: MedicationType[] = ["Hormone", "Blocker", "Helper"];
 const INGESTION_METHODS: IngestionMethod[] = [
@@ -205,6 +211,7 @@ export default function CreateDoseScreen() {
   const [refillAlertQty, setRefillAlertQty] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [scanningLabel, setScanningLabel] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [selectedMedicationId, setSelectedMedicationId] = useState<string>(CREATE_NEW_MEDICATION);
@@ -283,6 +290,53 @@ export default function CreateDoseScreen() {
 
   const addScheduleTime = useCallback(() => {
     setScheduleTimes((prev) => [...prev, "12:00"]);
+  }, []);
+
+  const scanPrescription = useCallback(async () => {
+    if (!isPrescriptionOcrAvailable()) {
+      Alert.alert(
+        "Scan not available",
+        "Prescription scanning runs on-device on iOS and Android. Use a development build (not Expo Go or web)."
+      );
+      return;
+    }
+    setError(null);
+    setScanningLabel(true);
+    try {
+      const parsed = await scanPrescriptionLabel();
+      const { fieldsApplied } = applyParsedPrescriptionToForm(parsed, {
+        setName,
+        setDosageAmount,
+        setUnit,
+        setFrequencyDays,
+        setSelectedMedicationId,
+        createNewMedicationId: CREATE_NEW_MEDICATION,
+      });
+      if (fieldsApplied.length === 0) {
+        Alert.alert(
+          "Could not read label",
+          "Text was detected but we could not match medication details. Enter them manually or try another photo.",
+          [{ text: "OK" }]
+        );
+      } else {
+        Alert.alert(
+          "Label scanned",
+          `Filled in: ${fieldsApplied.join(", ")}. Check the values before saving.`,
+          [{ text: "OK" }]
+        );
+      }
+    } catch (e) {
+      if (e instanceof PrescriptionOcrError && e.code === "cancelled") return;
+      const message =
+        e instanceof PrescriptionOcrError
+          ? e.message
+          : e instanceof Error
+            ? e.message
+            : "Could not scan the label.";
+      setError(message);
+    } finally {
+      setScanningLabel(false);
+    }
   }, []);
 
   const removeScheduleTime = useCallback((index: number) => {
@@ -580,6 +634,29 @@ export default function CreateDoseScreen() {
             </Pressable>
           ) : null}
 
+          <Pressable
+            onPress={scanPrescription}
+            disabled={scanningLabel || saving}
+            style={[
+              styles.scanLabelButton,
+              { borderColor: inputBorder, backgroundColor: inputBg },
+              (scanningLabel || saving) && styles.scanLabelButtonDisabled,
+            ]}
+            accessibilityLabel="Scan prescription label with camera"
+            accessibilityState={{ busy: scanningLabel }}
+          >
+            {scanningLabel ? (
+              <ActivityIndicator size="small" color={labelColor} />
+            ) : (
+              <Text style={[styles.scanLabelButtonText, { color: labelColor }]}>
+                Scan prescription label
+              </Text>
+            )}
+          </Pressable>
+          <Text style={[styles.scanLabelHint, { color: isDark ? "rgba(255,255,255,0.6)" : "#666" }]}>
+            On-device OCR — photo stays on your phone. Review fields before saving.
+          </Text>
+
           {selectedMedicationId === CREATE_NEW_MEDICATION || !!editTarget ? (
             <Text style={[styles.label, { color: labelColor }]}>Medication name</Text>
           ) : null}
@@ -858,7 +935,7 @@ export default function CreateDoseScreen() {
             <Pressable
               style={[styles.cancelButton, { borderColor: inputBorder }]}
               onPress={() => (editTarget ? resetForm() : router.back())}
-              disabled={saving}
+              disabled={saving || scanningLabel}
             >
               <Text style={[styles.cancelButtonText, { color: labelColor }]}>
                 {editTarget ? "Cancel" : "Close"}
@@ -868,7 +945,7 @@ export default function CreateDoseScreen() {
               style={styles.saveButton}
               onPress={() => saveDose(false)}
               onLongPress={() => saveDose(true)}
-              disabled={saving}
+              disabled={saving || scanningLabel}
               accessibilityLabel="Save schedule. Long press for a single one-off occurrence per time."
             >
               {saving ? (
@@ -925,6 +1002,20 @@ const styles = StyleSheet.create({
   smallBtnDangerText: { fontSize: 14, fontWeight: "600", color: "#b00020" },
   cancelEditRow: { marginBottom: 16 },
   cancelEditText: { fontSize: 15, fontWeight: "500", textDecorationLine: "underline" },
+  scanLabelButton: {
+    marginTop: 8,
+    marginBottom: 6,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 48,
+  },
+  scanLabelButtonDisabled: { opacity: 0.6 },
+  scanLabelButtonText: { fontSize: 16, fontWeight: "600" },
+  scanLabelHint: { fontSize: 13, marginBottom: 12, lineHeight: 18 },
   errorBox: {
     backgroundColor: "rgba(200,0,0,0.12)",
     padding: 12,
