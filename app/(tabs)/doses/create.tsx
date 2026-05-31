@@ -296,7 +296,7 @@ export default function CreateDoseScreen() {
     if (!isPrescriptionOcrAvailable()) {
       Alert.alert(
         "Scan not available",
-        "Prescription scanning runs on-device on iOS and Android. Use a development build (not Expo Go or web)."
+        "Prescription scanning needs a development build on iOS or Android (not Expo Go or web). Run `npx expo prebuild` then `npx expo run:ios` or `run:android`."
       );
       return;
     }

@@ -3,8 +3,8 @@ import {
   parsePrescriptionLabel,
   type ParsedPrescriptionLabel,
 } from "@/utils/prescriptionLabelParser";
-import * as ImagePicker from "expo-image-picker";
-import { recognizeText } from "expo-ocr-kit";
+import Constants from "expo-constants";
+import { requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
 
 export type { ParsedPrescriptionLabel };
@@ -36,22 +36,12 @@ export class PrescriptionOcrError extends Error {
 }
 
 /**
- * Whether on-device OCR is available on this runtime (native iOS/Android only).
+ * Whether on-device OCR can run in this build (dev client / release with native module).
  */
 export function isPrescriptionOcrAvailable(): boolean {
-  return Platform.OS === "ios" || Platform.OS === "android";
-}
-
-/**
- * Requests camera permission for label capture.
- *
- * @returns `true` when the user granted camera access.
- */
-export async function ensurePrescriptionCameraPermission(): Promise<boolean> {
-  const { status: existing } = await ImagePicker.getCameraPermissionsAsync();
-  if (existing === "granted") return true;
-  const { status } = await ImagePicker.requestCameraPermissionsAsync();
-  return status === "granted";
+  if (Platform.OS !== "ios" && Platform.OS !== "android") return false;
+  if (Constants.appOwnership === "expo") return false;
+  return requireOptionalNativeModule("ExpoOcrKit") != null;
 }
 
 /**
@@ -65,11 +55,20 @@ export async function scanPrescriptionLabel(): Promise<PrescriptionOcrScanResult
   if (!isPrescriptionOcrAvailable()) {
     throw new PrescriptionOcrError(
       "unsupported_platform",
-      "Prescription scanning is only available on iOS and Android."
+      Constants.appOwnership === "expo"
+        ? "Prescription scanning needs a development build (Expo Go does not include the OCR module)."
+        : "Prescription scanning is only available on iOS and Android with a native build."
     );
   }
 
-  const hasPermission = await ensurePrescriptionCameraPermission();
+  const ImagePicker = await import("expo-image-picker");
+  const { recognizeText } = await import("expo-ocr-kit");
+
+  const { status: existing } = await ImagePicker.getCameraPermissionsAsync();
+  const hasPermission =
+    existing === "granted" ||
+    (await ImagePicker.requestCameraPermissionsAsync()).status === "granted";
+
   if (!hasPermission) {
     throw new PrescriptionOcrError(
       "permission_denied",
