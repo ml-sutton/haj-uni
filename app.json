@@ -4,15 +4,14 @@
     "slug": "haj",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/hajapp-icon.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "haj",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
+        "backgroundColor": "#E6F4FE",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
@@ -25,10 +24,24 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "HAJ uses your location on the pharmacy map to show pharmacies within 2 km while you are on that screen."
+        "NSLocationWhenInUseUsageDescription": "HAJ uses your location on the pharmacy map to show pharmacies within 2 km while you are on that screen.",
+        "NSCameraUsageDescription": "HAJ uses the camera to scan prescription labels and fill in medication details on your device. Images are not uploaded."
       }
     },
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#E6F4FE"
+    },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#E6F4FE"
+        }
+      ],
       "expo-router",
       "expo-web-browser",
       "expo-secure-store",
@@ -42,6 +55,18 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "HAJ uses your location on the pharmacy map to show pharmacies within 2 km while you are on that screen."
+        }
+      ],
+      [
+        "expo-ocr-kit",
+        {
+          "cameraPermission": "HAJ uses the camera to scan prescription labels and fill in medication details on your device. Images are not uploaded."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "HAJ uses the camera to scan prescription labels and fill in medication details on your device. Images are not uploaded."
         }
       ]
     ],
