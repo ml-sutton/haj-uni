@@ -37,6 +37,21 @@ jest.mock("expo-linear-gradient", () => {
   return { LinearGradient: View };
 });
 
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 44, bottom: 34, left: 0, right: 0 }),
+}));
+
+function mockSvgComponent() {
+  const React = require("react");
+  const { View } = require("react-native");
+  return function MockSvg() {
+    return React.createElement(View);
+  };
+}
+
+jest.mock("@/assets/images/blue-lineart.svg", () => mockSvgComponent());
+jest.mock("@/assets/images/pink-lineart.svg", () => mockSvgComponent());
+
 jest.mock("expo-constants", () => ({
   appOwnership: null,
 }));

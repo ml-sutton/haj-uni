@@ -9,8 +9,22 @@ export const mockExpoRouter = {
   back: jest.fn(),
 };
 
+/** Default pathname for {@link usePathname} in tests. */
+export let mockPathname = "/(tabs)/settings";
+
+/** Default segments for {@link useSegments} in tests. */
+export let mockSegments: string[] = ["(tabs)", "settings"];
+
+/** Updates mocked route context for title/navigation tests. */
+export function setMockRoute(pathname: string, segments: string[]): void {
+  mockPathname = pathname;
+  mockSegments = segments;
+}
+
 jest.mock("expo-router", () => ({
   useRouter: jest.fn(() => mockExpoRouter),
+  usePathname: jest.fn(() => mockPathname),
+  useSegments: jest.fn(() => mockSegments),
   useNavigation: jest.fn(() => ({
     addListener: jest.fn(() => jest.fn()),
   })),

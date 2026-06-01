@@ -1,6 +1,6 @@
 # HAJ Test Plan
 
-This plan defines **18 tests** for the HAJ (Hormone Administration Journey) Expo app: **11 unit tests** and **7 end-to-end (integration) tests**. Techniques used include **Boundary Value Analysis (BVA)**, **Equivalence Partitioning (EP)**, **Decision Table Testing (DTT)**, and **State Transition (ST)** testing.
+This plan defines **35 tests** for the HAJ (Hormone Administration Journey) Expo app: **11 unit tests** and **24 end-to-end (integration) tests**. Techniques used include **Boundary Value Analysis (BVA)**, **Equivalence Partitioning (EP)**, **Decision Table Testing (DTT)**, and **State Transition (ST)** testing.
 
 | ID | Type | Feature / module | Technique | Objective |
 |----|------|------------------|-----------|-----------|
@@ -24,6 +24,21 @@ This plan defines **18 tests** for the HAJ (Hormone Administration Journey) Expo
 | **E7** | E2E | `SupportUsAdButton` | ST | On supported platforms, button shows **Support us by viewing an ad** when a rewarded ad is loaded; hidden on web. |
 | **E8** | E2E | `SupportUsAdButton` → show ad | ST | Pressing the ready button calls `show`; while loading, press is disabled and `show` is not invoked. |
 | **E9** | E2E | `app/(tabs)/settings/about` | Integration / ST | About screen renders app copy and the rewarded-ad support button. |
+| **E10** | E2E | `UsernameStep` | BVA / ST | Username field, placeholder, and validation error when `error` is set. |
+| **E11** | E2E | `PronounsStep` | ST | Empty placeholder; modal opens; toggling `they/them` updates display text. |
+| **E12** | E2E | `PinStep` | BVA / ST | Label, hint, and masked dots fill as digits are entered (up to 6). |
+| **E13** | E2E | `TitleBar` | ST / EP | Title override renders; pathname-derived title for settings route. |
+| **E14** | E2E | `Calendar` | ST | Seven-day row shows **Today** chip and **Next 7 days** heading. |
+| **E15** | E2E | `Calendar` modal | ST | Pressing **Today** opens modal with scheduled dose or empty copy. |
+| **E16** | E2E | `NotepadNav` empty | EP | No notes shows **No notes yet.** |
+| **E17** | E2E | `NotepadNav` notes | ST | Recent note cards navigate to detail; **View more** when &gt;5 notes. |
+| **E18** | E2E | `TimeSelector` | ST | Modal shows **Schedule time** when `visible` is true. |
+| **E19** | E2E | `TimeSelector` commit | ST | Selecting hour/minute/PM and **Done** calls `onSelect` with 24h time. |
+| **E20** | E2E | `RecoveryPhraseStep` | ST | Phrase words render; copy sets clipboard; acknowledgment checkbox toggles. |
+| **E21** | E2E | `PreferencesStep` | DTT / ST | Appearance presets and privacy toggles update preference callbacks. |
+| **E22** | E2E | `RegistrationForm` | BVA / ST | Empty username blocks **Next** with required error. |
+| **E23** | E2E | `RegistrationForm` flow | ST | Username → pronouns → preferences → recovery → PIN → welcome (mocked save). |
+| **E24** | E2E | `QuickExitGyroscopeListener` | Integration | Mounts without UI; wires gyroscope hook (mocked). |
 
 ## Technique reference
 
