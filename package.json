@@ -10,7 +10,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
     "test": "jest",
+    "test:ci": "jest --ci --coverage",
     "test:watch": "jest --watch",
     "docs:wiki": "typedoc"
   },
@@ -76,6 +78,7 @@
     "react-native-svg-transformer": "^1.5.0",
     "react-test-renderer": "19.1.0",
     "typedoc": "^0.28.0",
+    "typedoc-github-wiki-theme": "^2.0.0",
     "typedoc-plugin-markdown": "^4.9.0",
     "typescript": "~5.9.2"
   },

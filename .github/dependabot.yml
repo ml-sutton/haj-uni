@@ -1,0 +1,21 @@
+# Weekly dependency update PRs (patch/minor grouped to reduce noise).
+# Lockfile drift is enforced on every PR via the lockfile check in checks.yml.
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - patch
+          - minor
+      production-patch:
+        dependency-type: production
+        update-types:
+          - patch

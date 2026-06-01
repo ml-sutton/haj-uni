@@ -132,7 +132,7 @@ Haj is designed **secure-by-design**:
 
 ## CI
 
-On every pull request and push to `main`, GitHub Actions runs dependency audit, lint, and Jest ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Merges to `main` can also run the Android release and wiki publish workflows.
+On every pull request and push to `main`, GitHub Actions runs lockfile sync, dependency audit, TypeScript typecheck, lint, and Jest with coverage ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), reusable [`.github/workflows/checks.yml`](.github/workflows/checks.yml)). Pull requests get a coverage summary comment and must meet diff coverage on changed lines. Weekly dependency update PRs are opened by [Dependabot](.github/dependabot.yml). Merges to `main` trigger the Android release workflow after CI succeeds ([`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)) and wiki publish when documented sources change.
 
 ---
 

@@ -6,7 +6,7 @@
 #   - Wiki enabled: Repository Settings → Features → Wikis
 #   - GITHUB_TOKEN (default) with contents: write — used to push to REPO.wiki.git
 #
-# Docs: https://typedoc.org/ | https://github.com/typedoc/typedoc-plugin-markdown
+# Docs: https://typedoc.org/ | https://typedoc-plugin-markdown.org/plugins/github-wiki
 
 name: Publish wiki docs
 
@@ -18,6 +18,8 @@ on:
       - "**/*.ts"
       - "**/*.tsx"
       - "typedoc.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
       - "docs/API_README.md"
       - ".github/workflows/publish-wiki.yml"
   workflow_dispatch:

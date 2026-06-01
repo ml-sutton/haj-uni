@@ -12,4 +12,14 @@ module.exports = {
     "const/**/*.{ts,tsx}",
     "components/**/*.{ts,tsx}",
   ],
+  coverageDirectory: "coverage",
+  coverageReporters: ["text", "lcov", "json-summary"],
+  coverageThreshold: {
+    global: {
+      branches: 15,
+      functions: 15,
+      lines: 20,
+      statements: 20,
+    },
+  },
 };
