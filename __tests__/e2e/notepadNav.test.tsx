@@ -1,8 +1,8 @@
 import { NotepadNav } from "@/components/index/NotepadNav";
 import type { Note } from "@/models/note";
 import { fireEvent, screen } from "@testing-library/react-native";
-import { createUser } from "../helpers/mockUser";
 import { mockExpoRouter } from "../helpers/mockExpoRouter";
+import { createUser } from "../helpers/mockUser";
 import { renderWithTheme } from "../helpers/renderWithTheme";
 
 function makeNotes(count: number): Note[] {
@@ -10,12 +10,7 @@ function makeNotes(count: number): Note[] {
     id: `note-${i}`,
     title: `Note ${i}`,
     body: `Body ${i}`,
-<<<<<<< Updated upstream
-    createdAt: new Date(Date.now() - i * 1000),
-||||||| Stash base
-=======
     createdAt: new Date(Date.now() - i * 1000).toISOString(),
->>>>>>> Stashed changes
   }));
 }
 
