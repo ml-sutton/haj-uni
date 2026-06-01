@@ -1,6 +1,6 @@
 # HAJ Test Plan
 
-This plan defines **35 tests** for the HAJ (Hormone Administration Journey) Expo app: **11 unit tests** and **24 end-to-end (integration) tests**. Techniques used include **Boundary Value Analysis (BVA)**, **Equivalence Partitioning (EP)**, **Decision Table Testing (DTT)**, and **State Transition (ST)** testing.
+This plan defines **48 tests** for the HAJ (Hormone Administration Journey) Expo app: **24 unit tests** and **24 end-to-end (integration) tests**. Unit tests focus on pure `utils/` and `const/` logic; e2e tests exercise components and screens in Jest. Techniques used include **Boundary Value Analysis (BVA)**, **Equivalence Partitioning (EP)**, **Decision Table Testing (DTT)**, and **State Transition (ST)** testing.
 
 | ID | Type | Feature / module | Technique | Objective |
 |----|------|------------------|-----------|-----------|
@@ -15,6 +15,19 @@ This plan defines **35 tests** for the HAJ (Hormone Administration Journey) Expo
 | **U9** | Unit | `const/greetings` — `getGreeting` | DTT / EP | Hour partitions: morning [0–11], afternoon [12–16], evening [17–20], late night [21–23]. |
 | **U10** | Unit | `service/rewardedAdService` — `getRewardedAdUnitId` | EP | Returns `EXPO_PUBLIC_ADMOB_REWARDED_AD_UNIT_ID` from env; empty when unset. |
 | **U11** | Unit | `service/rewardedAdService` — `isRewardedAdSupported` | EP | **Native** partition (iOS, Android) vs **unsupported** partition (web). |
+| **U12** | Unit | `utils/doseQueries` — `getDoseActiveWindow` | BVA | Active window starts **5 min** before and ends **10 min** after `scheduledTime`. |
+| **U13** | Unit | `utils/doseQueries` — `isUntakenDoseInActiveWindow` | DTT | Taken doses excluded; untaken only **inside** window. |
+| **U14** | Unit | `utils/doseQueries` — `findActiveUntakenDose` | ST | Among active untaken doses, returns **earliest** `scheduledTime`. |
+| **U15** | Unit | `utils/doseQueries` — `findDoseById` | EP | Known `doseId` found; unknown id returns `null`. |
+| **U16** | Unit | `utils/doseQueries` — `flattenDosagesFromMedications` | EP | Flattens all dosages preserving medication order. |
+| **U17** | Unit | `utils/medicationSupply` — `getDepletedMedications` | EP | Filters to `quantity <= 0` only (pairs with **E3–E4**). |
+| **U18** | Unit | `utils/medicationSupply` — `medicationsAfterDoseUntaken` | ST | Undo: `takenTime` cleared, quantity **+1** (pairs with supply UI). |
+| **U19** | Unit | `utils/id` — `generateId` | EP | Id format `timestamp-random`; successive calls differ. |
+| **U20** | Unit | `utils/openMapsDirections` | ST | Native maps URL when `canOpenURL`; web fallback otherwise (pairs with **E3**). |
+| **U21** | Unit | `const/notificationMessages` | DTT / EP | Discrete vs standard header/body partitions (pairs with **E6**). |
+| **U22** | Unit | `const/ingestionGuidance` — `getIngestionGuidance` | EP | Each {@link IngestionMethod} returns headline + steps; oral mentions water. |
+| **U23** | Unit | `dateSelector` — `parse24h` / `to24h` / `roundToStep` | BVA / EP | 24h ↔ 12h conversion and 5-minute snapping (pairs with **E18–E19**). |
+| **U24** | Unit | `registrationTypes` defaults | EP | `PIN_LENGTH`, empty form, safe/secure preference defaults (pairs with **E22–E23**). |
 | **E1** | E2E | `app/getStarted` | ST | Initial onboarding screen shows title, subtitle, and **Dive in** CTA. |
 | **E2** | E2E | `app/getStarted` → register | ST / flow | Pressing **Dive in** triggers navigation to `/register`. |
 | **E3** | E2E | `FindPharmaciesButton` (compact) | ST | Compact CTA visible; press navigates to pharmacy map with encoded medication params. |

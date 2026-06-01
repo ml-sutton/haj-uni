@@ -21,7 +21,8 @@ import {
  * @param value - Time in `"HH:mm"` 24-hour format.
  * @returns Hour (1–12), minute (0–59), and AM/PM flag; defaults to 9:00 AM on invalid input.
  */
-function parse24h(value: string): { hour12: number; minute: number; isPM: boolean } {
+/** @internal Exported for unit tests. */
+export function parse24h(value: string): { hour12: number; minute: number; isPM: boolean } {
   const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return { hour12: 9, minute: 0, isPM: false };
   let hours = parseInt(match[1], 10);
@@ -40,7 +41,8 @@ function parse24h(value: string): { hour12: number; minute: number; isPM: boolea
  * @param step - Step size in minutes (e.g. 5).
  * @returns Minute snapped to the nearest multiple of `step`.
  */
-function roundToStep(n: number, step: number): number {
+/** @internal Exported for unit tests. */
+export function roundToStep(n: number, step: number): number {
   return Math.round(n / step) * step;
 }
 
@@ -52,7 +54,8 @@ function roundToStep(n: number, step: number): number {
  * @param isPM - Whether the selection is PM.
  * @returns Zero-padded 24-hour time string.
  */
-function to24h(hour12: number, minute: number, isPM: boolean): string {
+/** @internal Exported for unit tests. */
+export function to24h(hour12: number, minute: number, isPM: boolean): string {
   let hours = hour12;
   if (isPM && hour12 !== 12) hours += 12;
   if (!isPM && hour12 === 12) hours = 0;
