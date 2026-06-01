@@ -1,23 +1,13 @@
+import {
+  SecureStorageKeys,
+  secureGetItem,
+  secureRemoveItem,
+  secureSetItem,
+} from "@/lib/secureStorage";
 import * as LocalAuthentication from "expo-local-authentication";
-import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-const STORAGE_KEY = "haj_biometric_encryption_key";
-
-function writeOptions(): SecureStore.SecureStoreOptions {
-  return {
-    requireAuthentication: true,
-    authenticationPrompt: "Unlock HAJ",
-    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-  };
-}
-
-function readOptions(): SecureStore.SecureStoreOptions {
-  return {
-    requireAuthentication: true,
-    authenticationPrompt: "Unlock HAJ",
-  };
-}
+const STORAGE_KEY = SecureStorageKeys.biometricEncryptionKey;
 
 /**
  * Whether the current platform supports native biometric secure storage.
@@ -31,13 +21,12 @@ export function isNativeBiometricPlatform(): boolean {
 /**
  * Whether the device can store and retrieve the session encryption key behind biometrics.
  *
- * @returns `true` when SecureStore, biometric hardware, and enrolled biometrics are all available.
+ * @returns `true` when biometric hardware and enrolled biometrics are available.
  * @remarks Does not reflect the user's in-app "biometric login" preference—only device capability.
+ * While using AsyncStorage for secrets, the key is not hardware-gated at rest (see `git-issue.md`).
  */
 export async function isBiometricUnlockAvailable(): Promise<boolean> {
   if (!isNativeBiometricPlatform()) return false;
-  if (!(await SecureStore.isAvailableAsync())) return false;
-  if (!SecureStore.canUseBiometricAuthentication()) return false;
   if (!(await LocalAuthentication.hasHardwareAsync())) return false;
   return LocalAuthentication.isEnrolledAsync();
 }
@@ -62,43 +51,40 @@ export async function getBiometricUnlockLabel(): Promise<string> {
 }
 
 /**
- * Stores the hex-encoded session encryption key in the OS keychain/keystore, gated by biometrics.
+ * Stores the hex-encoded session encryption key for biometric unlock.
  *
  * @param hexKey - Session key derived from PIN (same key used for encrypted DB access).
  * @returns Resolves when the key is written.
- * @throws When SecureStore write fails (e.g. user cancels biometric prompt).
- * @remarks **Security:** This stores the full encryption key. Anyone who can pass device biometrics can decrypt local data. Never log or transmit `hexKey`.
+ * @remarks **Security:** With AsyncStorage backend, the key is not in the hardware keystore.
+ * Never log or transmit `hexKey`.
  */
 export async function saveEncryptionKeyForBiometrics(hexKey: string): Promise<void> {
-  await SecureStore.setItemAsync(STORAGE_KEY, hexKey, writeOptions());
+  await secureSetItem(STORAGE_KEY, hexKey);
 }
 
 /**
- * Retrieves the biometric-protected session encryption key after user authentication.
+ * Retrieves the session encryption key stored for biometric unlock.
  *
- * @returns The hex key, or `null` if missing, cancelled, or read failed.
- * @remarks **Security:** Returns the same key as PIN unlock. Call only immediately before decrypting user data; clear in-memory copies on logout via {@link removeStoredEncryptionKey}.
+ * @returns The hex key, or `null` if missing or read failed.
+ * @remarks Call only immediately before decrypting user data; clear on logout via
+ * {@link removeStoredEncryptionKey}.
  */
 export async function getEncryptionKeyWithBiometrics(): Promise<string | null> {
   try {
-    return await SecureStore.getItemAsync(STORAGE_KEY, readOptions());
+    return await secureGetItem(STORAGE_KEY);
   } catch {
     return null;
   }
 }
 
 /**
- * Deletes the biometric-protected encryption key from secure storage.
+ * Deletes the biometric-protected encryption key from storage.
  *
  * @returns Resolves when deletion completes or the item was already absent.
  * @remarks Safe to call on logout or when the user disables biometric login.
  */
 export async function removeStoredEncryptionKey(): Promise<void> {
-  try {
-    await SecureStore.deleteItemAsync(STORAGE_KEY);
-  } catch {
-    // Item may already be missing or invalidated
-  }
+  await secureRemoveItem(STORAGE_KEY);
 }
 
 /**
