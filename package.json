@@ -76,7 +76,7 @@
     "jest-expo": "~54.0.0",
     "jest-styled-components": "^7.4.0",
     "react-native-svg-transformer": "^1.5.0",
-    "react-test-renderer": "19.1.0",
+    "react-test-renderer": "19.2.6",
     "typedoc": "^0.28.0",
     "typedoc-github-wiki-theme": "^2.0.0",
     "typedoc-plugin-markdown": "^4.9.0",
