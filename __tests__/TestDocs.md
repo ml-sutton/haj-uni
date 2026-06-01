@@ -1,6 +1,6 @@
 # HAJ Test Documentation
 
-This document explains the **85 tests** implemented under `__tests__/`, how to run them, and how each maps to the [Test Plan](./TestPlan.md) (**48 planned** IDs: U1–U24 and E1–E24, plus additional cases in `prescriptionLabelParser.test.ts` and multi-assertion suites).
+This document explains the **89 tests** implemented under `__tests__/`, how to run them, and how each maps to the [Test Plan](./TestPlan.md) (**48 planned** IDs: U1–U24 and E1–E24, plus additional cases in `prescriptionLabelParser.test.ts` and multi-assertion suites).
 
 ## Running tests
 
@@ -175,6 +175,11 @@ Global setup (`jest.setup.ts`) also mocks AsyncStorage, SecureStore, database re
 
 **File:** `__tests__/unit/prescriptionLabelParser.test.ts`  
 **Idea:** OCR label parsing regressions (not assigned a U-id in the plan; runs with the unit suite).
+
+### Supplementary — `secureStorage.test.ts` (AsyncStorage backend)
+
+**File:** `__tests__/unit/secureStorage.test.ts`  
+**Idea:** While `FORCE_ASYNC_STORAGE_BACKEND` is enabled (`git-issue.md`), asserts writes/reads use AsyncStorage, SecureStore→Async migration on read, and removal. Pairs with the Pixel 7a persistence workaround in `lib/secureStorage.ts`.
 
 ---
 
