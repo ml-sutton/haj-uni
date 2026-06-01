@@ -1,15 +1,18 @@
 # HAJ Test Documentation
 
-This document explains the **15 tests** implemented under `__tests__/`, how to run them, and how each maps to the [Test Plan](./TestPlan.md).
+This document explains the **59 tests** implemented under `__tests__/`, how to run them, and how each maps to the [Test Plan](./TestPlan.md).
 
 ## Running tests
 
 ```bash
-npm test          # single run
-npm run test:watch  # watch mode
+npm test              # single run
+npm run test:ci       # CI run with coverage report (coverage/ directory)
+npm run test:watch    # watch mode
 ```
 
-Configuration lives in `jest.config.js` and `jest.setup.ts` at the project root.
+Configuration lives in `jest.config.js` and `jest.setup.ts` at the project root. Coverage is collected from `utils/**`, `const/**`, and `components/**` (see `collectCoverageFrom` in `jest.config.js`).
+
+**Latest coverage (after E10–E24):** ~74% lines, ~71% statements — above the 45% target.
 
 ## Installed tooling
 
@@ -24,8 +27,10 @@ Configuration lives in `jest.config.js` and `jest.setup.ts` at the project root.
 Shared helpers:
 
 - `__tests__/helpers/renderWithTheme.tsx` — wraps UI in `ThemeProvider` for realistic colours.
-- `__tests__/helpers/mockUser.ts` — builds valid `User` / `Medication` fixtures.
-- `__tests__/helpers/mockExpoRouter.ts` — central `expo-router` mock for navigation assertions.
+- `__tests__/helpers/mockUser.ts` — builds valid `User` / `Medication` / `Note` fixtures.
+- `__tests__/helpers/mockExpoRouter.ts` — central `expo-router` mock (`push`, `replace`, `usePathname`, `useSegments`).
+
+Global setup (`jest.setup.ts`) also mocks AsyncStorage, SecureStore, database reads, LinearGradient, safe-area insets, SVG line art, and AdMob.
 
 ---
 
@@ -84,6 +89,16 @@ Shared helpers:
 **Function:** `getGreeting`  
 **Idea:** `Date.prototype.getHours` is stubbed per partition boundary (11→12, 16→17, 20→21) so tests are deterministic without changing production code.
 
+### U10 — `rewardedAdService.test.ts` — AdMob unit id (EP)
+
+**Function:** `getRewardedAdUnitId`  
+**Idea:** Returns env-configured unit id when set; empty string when unset.
+
+### U11 — `rewardedAdService.test.ts` — platform support (EP)
+
+**Function:** `isRewardedAdSupported`  
+**Idea:** Native iOS/Android vs web partition.
+
 ---
 
 ## End-to-end / integration tests (`__tests__/e2e/`)
@@ -114,11 +129,95 @@ Renders `Welcome` with a fixture user containing one future untaken dose and one
 
 Renders `Login` with database, biometrics, and store mocks. After async bootstrap, expects **Welcome back**, PIN hint, hidden `6-digit PIN` input, and **Log in** button—without calling real `login()` or secure storage.
 
+### E7 — `supportUsAdButton.test.tsx` — rewarded ad ready (ST)
+
+**File:** `__tests__/e2e/supportUsAdButton.test.tsx`  
+Mocks `useRewardedAd` with `loaded: true` → **Support us by viewing an ad** label is visible on supported platforms.
+
+### E8 — `supportUsAdButton.test.tsx` — show / loading guard (ST)
+
+Press on ready button calls `show`; press while `loading: true` does not call `show`. Unsupported platform hides the button.
+
+### E9 — `supportUsAdButton.test.tsx` — About screen (integration)
+
+Renders `AboutScreen` with ad ready → **About** copy and support button together.
+
+### E10 — `registrationSteps.test.tsx` — UsernameStep (BVA / ST)
+
+**File:** `__tests__/e2e/registrationSteps.test.tsx`  
+Renders `UsernameStep` with an error prop; asserts label, input, error text, and `onChange` on edit.
+
+### E11 — `registrationSteps.test.tsx` — PronounsStep (ST)
+
+Opens pronoun modal via **Select pronouns**, toggles **they/them**, closes with **Done**, trigger shows selected value.
+
+### E12 — `registrationSteps.test.tsx` — PinStep (BVA / ST)
+
+Enters six digits through hidden `6-digit PIN` input; `onChange` receives sanitized numeric string.
+
+### E13 — `titleBar.test.tsx` — TitleBar (ST / EP)
+
+**File:** `__tests__/e2e/titleBar.test.tsx`  
+Title override (`HAJ | Registration`) and pathname-derived title (`HAJ | About`) via `setMockRoute`.
+
+### E14 — `calendar.test.tsx` — seven-day row (ST)
+
+**File:** `__tests__/e2e/calendar.test.tsx`  
+`Calendar` shows **Next 7 days** and **Today** chip for fixture user.
+
+### E15 — `calendar.test.tsx` — day modal (ST)
+
+Press **Today** → modal title **Doses for Today** and medication rows (e.g. Estradiol).
+
+### E16 — `notepadNav.test.tsx` — empty state (EP)
+
+**File:** `__tests__/e2e/notepadNav.test.tsx`  
+User with no notes → **No notes yet.**
+
+### E17 — `notepadNav.test.tsx` — notes navigation (ST)
+
+Six notes → card press `/(tabs)/notes/{id}`; **View more** → `/(tabs)/notes`.
+
+### E18 — `timeSelector.test.tsx` — modal visible (ST)
+
+**File:** `__tests__/e2e/timeSelector.test.tsx`  
+`TimeSelector` with `visible` shows **Schedule time** and **Cancel**.
+
+### E19 — `timeSelector.test.tsx` — commit time (ST)
+
+Select hour **3**, minute **30**, **PM**, **Done** → `onSelect("15:30")` and `onClose`.
+
+### E20 — `recoveryPhraseStep.test.tsx` — recovery phrase (ST)
+
+**File:** `__tests__/e2e/recoveryPhraseStep.test.tsx`  
+Fixed test mnemonic renders numbered words; **Copy phrase** calls `expo-clipboard`; acknowledgment checkbox toggles `checked` state.
+
+### E21 — `preferencesStep.test.tsx` — preferences (DTT / ST)
+
+**File:** `__tests__/e2e/preferencesStep.test.tsx`  
+Theme preset **Dark**, **Discrete mode** switch, and **Doses to create per new dosage** input invoke `onSafeChange` / `onSecureChange`.
+
+### E22 — `registrationForm.test.tsx` — username validation (BVA / ST)
+
+**File:** `__tests__/e2e/registrationForm.test.tsx`  
+`RegistrationForm` step 1: empty username + **Next** → **Username is required**.
+
+### E23 — `registrationForm.test.tsx` — full wizard (ST)
+
+Mocks database, mnemonic, biometrics, and preference stores. Flow: username → pronouns → preferences (dark theme) → recovery acknowledge → PIN **123456** → mocked save → **Welcome Sam** → **Sign in** navigates to `/login`.
+
+### E24 — `quickExitListener.test.tsx` — gyroscope hook (integration)
+
+**File:** `__tests__/e2e/quickExitListener.test.tsx`  
+`QuickExitGyroscopeListener` renders `null` and calls mocked `useQuickExitGyroscope`.
+
 ---
 
 ## Maintenance notes
 
 - Add new unit tests beside the module they cover in `__tests__/unit/`.
-- Add screen flows in `__tests__/e2e/` and extend mocks in `jest.setup.ts` or per-file `jest.mock` as needed.
+- Add screen or component flows in `__tests__/e2e/` and extend mocks in `jest.setup.ts` or per-file `jest.mock` as needed.
+- Use `setMockRoute(pathname, segments)` when testing `TitleBar` route titles or tab-only logo behaviour.
+- For `RegistrationForm` saves, mock `@/database/database`, `@/service/mnemonicCrypto`, and `@/stores/safePreferencesStore.getSafePreferences` so recovery-step styling does not hit real storage.
 - If you adopt `styled-components`, `jest-styled-components` is already imported in setup for snapshot style diffs.
 - For true on-device E2E later, consider [Maestro](https://maestro.mobile.dev/) or [Detox](https://wix.github.io/Detox/); keep this Jest suite as fast regression coverage.
