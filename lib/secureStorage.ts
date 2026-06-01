@@ -1,6 +1,14 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 
+/**
+ * Temporary workaround: force {@link secureGetItem} / {@link secureSetItem} to use
+ * AsyncStorage only. See `git-issue.md` (Pixel 7a / Android SecureStore persistence).
+ *
+ * @remarks Re-enable SecureStore after verifying writes on affected devices.
+ */
+export const FORCE_ASYNC_STORAGE_BACKEND = true;
+
 /** Android SecureStore values are limited; chunk above this size (bytes). */
 const CHUNK_SIZE = 1800;
 
@@ -30,6 +38,7 @@ export const SecureStorageKeys = {
   wrappedMasterMnemonic: "haj_database_wrapped_master_mnemonic",
   authPolicy: "haj_auth_policy",
   failedPinAttempts: "haj_auth_failed_pin_attempts",
+  biometricEncryptionKey: "haj_biometric_encryption_key",
 } as const;
 
 /** Maps current secure keys to legacy `@haj/...` AsyncStorage paths for one-time migration. */
@@ -61,12 +70,47 @@ function secureOptions(): SecureStore.SecureStoreOptions {
 }
 
 /**
- * Whether Expo SecureStore is available on this device (false on some web/simulator setups).
+ * Whether reads/writes should use Expo SecureStore instead of AsyncStorage only.
  *
- * @returns `true` when reads/writes should use SecureStore instead of AsyncStorage only.
+ * @returns `false` while {@link FORCE_ASYNC_STORAGE_BACKEND} is enabled.
  */
 async function useSecureStore(): Promise<boolean> {
+  if (FORCE_ASYNC_STORAGE_BACKEND) return false;
   return SecureStore.isAvailableAsync();
+}
+
+/**
+ * Normalizes legacy AsyncStorage paths into the canonical key when needed.
+ */
+async function normalizeLegacyAsyncValue(
+  secureKey: string,
+  value: string
+): Promise<string> {
+  const legacyKey = LEGACY_ASYNC_KEY[secureKey];
+  if (legacyKey && (await AsyncStorage.getItem(secureKey)) === null) {
+    await AsyncStorage.setItem(secureKey, value);
+    await AsyncStorage.removeItem(legacyKey);
+  }
+  return value;
+}
+
+/**
+ * If data still exists only in SecureStore, copies it into AsyncStorage (one-time).
+ *
+ * @param secureKey - Canonical storage key.
+ * @returns Value migrated into AsyncStorage, or `null` if SecureStore had nothing.
+ */
+async function pullSecureStoreIntoAsync(secureKey: string): Promise<string | null> {
+  try {
+    const value = await readSecure(secureKey);
+    if (value === null) return null;
+    await AsyncStorage.setItem(secureKey, value);
+    const legacyKey = LEGACY_ASYNC_KEY[secureKey];
+    if (legacyKey) await AsyncStorage.removeItem(legacyKey);
+    return value;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -230,13 +274,18 @@ export async function secureGetItem(secureKey: string): Promise<string | null> {
     if (value !== null) return value;
     return migrateLegacyToSecure(secureKey);
   }
-  const value = await readAsync(secureKey);
-  if (value === null) return null;
-  if (LEGACY_ASYNC_KEY[secureKey] && (await AsyncStorage.getItem(secureKey)) === null) {
-    await AsyncStorage.setItem(secureKey, value);
-    await AsyncStorage.removeItem(LEGACY_ASYNC_KEY[secureKey]);
+
+  const asyncValue = await readAsync(secureKey);
+  if (asyncValue !== null) {
+    return normalizeLegacyAsyncValue(secureKey, asyncValue);
   }
-  return value;
+
+  if (FORCE_ASYNC_STORAGE_BACKEND) {
+    const migrated = await pullSecureStoreIntoAsync(secureKey);
+    if (migrated !== null) return migrated;
+  }
+
+  return migrateLegacyToSecure(secureKey);
 }
 
 /**
@@ -255,6 +304,13 @@ export async function secureSetItem(secureKey: string, value: string): Promise<v
   await AsyncStorage.setItem(secureKey, value);
   const legacyKey = LEGACY_ASYNC_KEY[secureKey];
   if (legacyKey) await AsyncStorage.removeItem(legacyKey);
+  if (FORCE_ASYNC_STORAGE_BACKEND) {
+    try {
+      await deleteSecure(secureKey);
+    } catch {
+      // Best-effort: avoid stale SecureStore copies after switching backends.
+    }
+  }
 }
 
 /**
@@ -265,6 +321,12 @@ export async function secureSetItem(secureKey: string, value: string): Promise<v
 export async function secureRemoveItem(secureKey: string): Promise<void> {
   if (await useSecureStore()) {
     await deleteSecure(secureKey);
+  } else if (FORCE_ASYNC_STORAGE_BACKEND) {
+    try {
+      await deleteSecure(secureKey);
+    } catch {
+      // not present in SecureStore
+    }
   }
   await AsyncStorage.removeItem(secureKey);
   const legacyKey = LEGACY_ASYNC_KEY[secureKey];
