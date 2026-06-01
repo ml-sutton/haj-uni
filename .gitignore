@@ -39,6 +39,9 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# test coverage
+coverage/
+
 # generated API docs (wiki output is pushed to GitHub Wiki, not committed)
 build/wiki-docs/
 

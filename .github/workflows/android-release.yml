@@ -1,6 +1,7 @@
-# Android release pipeline: audit → lint & test → EAS build → GitHub Release
+# Android release pipeline: CI checks → EAS build → GitHub Release
 #
-# Triggers when commits land on main (including merging a PR into main).
+# On push to main, runs after the CI workflow succeeds (no duplicate audit/lint/test).
+# workflow_dispatch runs checks inline, then build + release.
 #
 # Required repository secrets:
 #   EXPO_TOKEN — Expo personal access token (https://expo.dev/accounts/[account]/settings/access-tokens)
@@ -10,9 +11,10 @@
 name: Android release
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -20,69 +22,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  audit:
-    name: Dependency audit
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Audit dependencies
-        run: pnpm audit --audit-level=high
-
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run ESLint
-        run: pnpm run lint
-
-  test:
-    name: Unit & integration tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run Jest
-        run: pnpm exec jest --ci --coverage=false
+  checks:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/checks.yml
 
   eas-build:
     name: EAS build (release APK)
-    needs: [audit, lint, test]
+    needs: [checks]
+    if: |
+      always() && (
+        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+        (github.event_name == 'workflow_dispatch' && needs.checks.result == 'success')
+      )
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - uses: pnpm/action-setup@v4
 
@@ -144,12 +100,18 @@ jobs:
   github-release:
     name: Publish GitHub Release
     needs: eas-build
-    if: github.ref == 'refs/heads/main'
+    if: |
+      always() && needs.eas-build.result == 'success' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Download APK artifact
         uses: actions/download-artifact@v4

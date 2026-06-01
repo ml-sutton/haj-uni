@@ -10,4 +10,4 @@ To build locally:
 pnpm run docs:wiki
 ```
 
-Output is written to `build/wiki-docs/`.
+Output is written to `build/wiki-docs/` (GitHub Wiki–compatible names, links, and `_Sidebar.md` via `typedoc-github-wiki-theme`).
