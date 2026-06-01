@@ -1,6 +1,6 @@
 # HAJ Test Documentation
 
-This document explains the **59 tests** implemented under `__tests__/`, how to run them, and how each maps to the [Test Plan](./TestPlan.md).
+This document explains the **85 tests** implemented under `__tests__/`, how to run them, and how each maps to the [Test Plan](./TestPlan.md) (**48 planned** IDs: U1–U24 and E1–E24, plus additional cases in `prescriptionLabelParser.test.ts` and multi-assertion suites).
 
 ## Running tests
 
@@ -12,7 +12,7 @@ npm run test:watch    # watch mode
 
 Configuration lives in `jest.config.js` and `jest.setup.ts` at the project root. Coverage is collected from `utils/**`, `const/**`, and `components/**` (see `collectCoverageFrom` in `jest.config.js`).
 
-**Latest coverage (after E10–E24):** ~74% lines, ~71% statements — above the 45% target.
+**Latest coverage (after U12–U24 unit tests):** ~88% lines, ~85% statements on `utils/`, `const/`, and `components/`.
 
 ## Installed tooling
 
@@ -98,6 +98,83 @@ Global setup (`jest.setup.ts`) also mocks AsyncStorage, SecureStore, database re
 
 **Function:** `isRewardedAdSupported`  
 **Idea:** Native iOS/Android vs web partition.
+
+### U12 — `doseQueries.test.ts` — active window (BVA)
+
+**File:** `__tests__/unit/doseQueries.test.ts`  
+**Function:** `getDoseActiveWindow`  
+**Idea:** Window is exactly five minutes before and ten minutes after `scheduledTime` (supports active-dose flows exercised in UI).
+
+### U13 — `doseQueries.test.ts` — in active window (DTT)
+
+**Function:** `isUntakenDoseInActiveWindow`  
+**Idea:** Taken doses never active; untaken only between `startMs` and `endMs`.
+
+### U14 — `doseQueries.test.ts` — earliest active dose (ST)
+
+**Function:** `findActiveUntakenDose`  
+**Idea:** When multiple doses are active, returns the one with the soonest `scheduledTime`.
+
+### U15 — `doseQueries.test.ts` — find by id (EP)
+
+**Function:** `findDoseById`  
+**Idea:** Known id returns `{ medication, dosage, dose }`; unknown id returns `null`.
+
+### U16 — `doseQueries.test.ts` — flatten dosages (EP)
+
+**Function:** `flattenDosagesFromMedications`  
+**Idea:** One flat array of all dosages across medications.
+
+### U17 — `medicationSupply.test.ts` — depleted list (EP)
+
+**Function:** `getDepletedMedications`  
+**Idea:** Pairs with **E3–E4** (`FindPharmaciesButton`): only `quantity <= 0` medications are returned.
+
+### U18 — `medicationSupply.test.ts` — undo dose (ST)
+
+**Function:** `medicationsAfterDoseUntaken`  
+**Idea:** Reverses a taken dose: `takenTime` cleared, `quantity` incremented by one.
+
+### U19 — `id.test.ts` — generateId (EP)
+
+**File:** `__tests__/unit/id.test.ts`  
+**Function:** `generateId`  
+**Idea:** Produces `timestamp-random` base-36 strings; successive calls differ.
+
+### U20 — `openMapsDirections.test.ts` — maps URLs (ST)
+
+**File:** `__tests__/unit/openMapsDirections.test.ts`  
+**Function:** `openMapsDirections`  
+**Idea:** Pairs with **E3**: uses native `maps://` when `Linking.canOpenURL` succeeds; otherwise Google Maps web walking URL. Mocks `Platform.select` and `Linking` via `jest.spyOn` (no full `react-native` mock).
+
+### U21 — `notificationMessages.test.ts` — reminder copy (DTT / EP)
+
+**File:** `__tests__/unit/notificationMessages.test.ts`  
+**Functions:** `GetNotificationMessage`, `getNotificationHeader`  
+**Idea:** Discrete vs standard partitions; `Math.random` stubbed for deterministic bodies. Pairs with **E6** notification affordances.
+
+### U22 — `ingestionGuidance.test.ts` — method guidance (EP)
+
+**File:** `__tests__/unit/ingestionGuidance.test.ts`  
+**Function:** `getIngestionGuidance`  
+**Idea:** Every `IngestionMethod` returns non-empty `headline` and `steps`; oral path mentions water.
+
+### U23 — `scheduleTime.test.ts` — 24h ↔ 12h (BVA / EP)
+
+**File:** `__tests__/unit/scheduleTime.test.ts`  
+**Functions:** `parse24h`, `roundToStep`, `to24h` (exported from `components/doses/dateSelector.tsx`)  
+**Idea:** Pairs with **E18–E19** (`TimeSelector`): invalid input defaults to 9:00 AM; `15:30` ↔ 3:30 PM; five-minute snapping.
+
+### U24 — `registrationTypes.test.ts` — wizard defaults (EP)
+
+**File:** `__tests__/unit/registrationTypes.test.ts`  
+**Constants:** `PIN_LENGTH`, `DEFAULT_REGISTRATION_FORM_DATA`, preference defaults  
+**Idea:** Pairs with **E22–E23**: six-digit PIN, empty wizard, conservative safe/secure defaults.
+
+### Supplementary — `prescriptionLabelParser.test.ts`
+
+**File:** `__tests__/unit/prescriptionLabelParser.test.ts`  
+**Idea:** OCR label parsing regressions (not assigned a U-id in the plan; runs with the unit suite).
 
 ---
 
